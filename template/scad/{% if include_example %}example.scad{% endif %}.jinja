@@ -1,0 +1,22 @@
+// Example — open-top box. Replace with a real part (and rename the file:
+// every scad/*.scad that isn't params/common/assembly becomes models/<name>.stl).
+// Print open side up.
+include <params.scad>
+use <common.scad>
+
+// World Z (z = 0 at the bottom of the box).
+module example_body() {
+    difference() {
+        rounded_block(box_size, corner_r, box_h, chamfer);
+        translate([0, 0, floor_t])
+            linear_extrude(box_h)
+                rounded_rect(inner_size, corner_r - wall_t);
+    }
+}
+
+// Print orientation.
+module example() {
+    example_body();
+}
+
+example();

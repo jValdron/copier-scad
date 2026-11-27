@@ -1,0 +1,57 @@
+# OpenSCAD conventions
+
+Managed by the scad-copier template (`copier update` overwrites this file).
+Project-specific notes belong in the root `CLAUDE.md`.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `scad/params.scad` | All dimensions plus `$fn`, `eps` and derived values. No geometry. |
+| `scad/common.scad` | Starts with `include <params.scad>`. Shared modules and functions (cuts, mocks of real hardware, placement helpers). |
+| `scad/<part>.scad` | One per printable part: `include <params.scad>`, `use <common.scad>`, defines `module <part>_body()` (world/assembly frame) and `module <part>()` (print orientation), and ends with a bare `<part>();` call. |
+| `scad/assembly.scad` | Preview only, never exported. `use`s each part, places the `_body()` modules, has `show_*` toggles plus `explode_mm`. |
+| `scad/lib/` | Optional helper libraries (not parts). |
+| `models/<part>.stl` | Exported STLs, committed. Generated: never hand-edit. |
+| `models/*.3mf` | {{ slicer }} projects that reference the STLs by name. |
+| `parts.mk` | Project build settings: `NON_PARTS`, variants, extra assemblies, library fetching. |
+| `Makefile`, `tools/`, `.github/` | Template-owned. Change them in scad-copier, then `copier update`. |
+
+- Every `scad/*.scad` not in `NON_PARTS` (default: `params common assembly`) is exported to `models/<name>.stl`. A new helper file that isn't a part must be added to `NON_PARTS` in `parts.mk`, or moved to `scad/lib/`.
+- Always `include <params.scad>` so its variables reach the file. Always `use <...>` for modules so the other file's top-level call doesn't render.
+- Mocks of purchased hardware (boards, switches, the device) live in `common.scad`, use `color()`, and appear only in the assembly or as `%` ghosts.
+
+## Build
+
+```sh
+make            # export changed parts to models/ (binary STL, manifold backend, --hardwarnings)
+make check      # all parts + evaluate scad/assembly.scad; fails on any WARNING/ERROR
+make verify     # rebuild everything and compare geometry with the STLs on disk (what CI runs)
+make 3mf        # swap updated meshes into models/*.3mf, keeping placement/settings
+make list       # show parts / variants / assemblies
+```
+
+- A change is done when `make check` passes and the changed STLs are re-exported. Commit the `.scad` change and the regenerated `models/*.stl` (and `.3mf`, if refreshed) together; CI's `make verify` fails if an STL is stale.
+- Variants: one source exported with `-D` overrides, declared in `parts.mk` (`VARIANTS += x`, `x_SRC := part`, `x_ARGS := -D 'flag=true'`). Name them `<part>_<variant>`.
+- Preview a part headlessly: `openscad --backend=manifold --render --camera=0,0,0,55,0,25,300 -o /tmp/x.png scad/<part>.scad` (use `--viewall --autocenter` when unsure of the camera).
+- `assert()`s in `params.scad` are part of the build (they fail `--hardwarnings`). Add one whenever two parameters can silently collide.
+- `echo()` is fine for reporting overall size; it is not a warning.
+
+## Style
+
+- Units are mm. Use `inch = 25.4;` when a source dimension is imperial.
+- `eps = 0.02;` is the overlap for boolean cuts: extend cutters by `eps`/`2*eps` past faces, never flush.
+- Set `$fn` globally in params (64 to 128). Small details can override it locally (`$fn = 32` on fillet spheres).
+- 4-space indentation, `snake_case` everywhere, named args (`d =`, `h =`) for primitives.
+- Group parameters with `// --- section` headers. Put a trailing comment on every non-obvious number: its source (datasheet, measured), its purpose, or its fit clearance.
+- Name clearances explicitly (`*_fit`, `*_clearance`, `*_clr`, `tol_*`). Typical FDM values are 0.1–0.5 mm.
+- Place features at named XY vectors (`screw_xy = [[x,y], ...]`) and loop over them with `for`.
+- Start each file with a header comment: what the part is, the axes (which way is +Y/front), and the print orientation.
+- When a dimension is already physically printed and must not move, mark it (`// printed — do not change`) and respect that marker.
+
+## Printing context
+
+- Printer: {{ printer }}. Slicer: {{ slicer }}. Usual settings: {{ material }}.
+- Design for FDM: no unsupported overhangs past ~45°, walls ≥ 2 nozzle widths, chamfers on bed-facing edges (fights elephant foot), ~0.2–0.4 mm clearance on holes.
+- Each part's `<part>()` module puts it in print orientation, flat on z = 0; the slicer project shouldn't need rotations.
+- Common fasteners: M2.5, M3 (3.2–3.4 mm clearance, 5.5 mm nut), M4. Heat-set inserts: ~4.0 mm bore for M3.

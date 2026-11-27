@@ -1,0 +1,21 @@
+// Full preview — open in OpenSCAD (not exported to STL).
+include <params.scad>
+use <common.scad>
+use <example.scad>
+
+show_example = true;
+section = false;     // cut away the +X half to see inside
+explode_mm = 0;
+
+module assembly() {
+    if (show_example)
+        color("SlateGray") example_body();
+}
+
+if (section)
+    difference() {
+        assembly();
+        translate([0, -100, -1]) cube([100, 200, 200]);
+    }
+else
+    assembly();

@@ -1,0 +1,19 @@
+include <params.scad>
+
+// --- generic
+
+module rounded_rect(size, r) {
+    offset(r = r) offset(delta = -r)
+        square(size, center = true);
+}
+
+// Rounded box footprint extruded to h, with a chamfer on the bottom edge.
+module rounded_block(size, r, h, bottom_chamfer = 0) {
+    hull() {
+        linear_extrude(eps)
+            rounded_rect(size - 2 * [bottom_chamfer, bottom_chamfer], r - bottom_chamfer);
+        translate([0, 0, bottom_chamfer])
+            linear_extrude(h - bottom_chamfer)
+                rounded_rect(size, r);
+    }
+}

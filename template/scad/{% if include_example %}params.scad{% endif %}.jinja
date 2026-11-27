@@ -1,0 +1,25 @@
+// {{ project_title }} — shared parameters.
+//
+// World frame (top view, origin on the part axis, z = 0 at the bottom):
+//   front = −Y, back = +Y
+//
+// All dimensions in mm. No geometry in this file.
+
+$fn = 96;
+eps = 0.02;
+
+// --- box
+box_size = [40, 30];   // outer XY
+box_h = 20;
+wall_t = 2;
+floor_t = 2;
+corner_r = 3;
+chamfer = 0.6;         // bottom edge, fights elephant foot
+
+// ======================================================================
+// Derived
+inner_size = box_size - 2 * [wall_t, wall_t];
+
+assert(corner_r > wall_t, "corner_r must exceed wall_t so the inner corners stay rounded");
+
+echo(str("{{ project_name }}: ", box_size[0], " × ", box_size[1], " × ", box_h, " mm"));

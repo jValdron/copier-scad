@@ -1,0 +1,77 @@
+# Copier template for OpenSCAD projects: scad/ sources -> models/ STLs, with
+# a Makefile, geometry-based STL verification and GitHub Actions CI.
+#
+#   copier copy gh:jValdron/scad-copier my-project     (or a local path)
+#   copier update                                      (from inside a project)
+
+_min_copier_version: "9.0"
+_subdirectory: template
+_answers_file: .copier-answers.yml
+
+# Files the project owns after the first copy. `copier update` never touches
+# them; everything else (Makefile, tools/, CI, scad/CLAUDE.md) is template-owned
+# and gets refreshed on update.
+_skip_if_exists:
+  - parts.mk
+  - README.md
+  - CLAUDE.md
+  - LICENSE
+  - scad/params.scad
+  - scad/common.scad
+  - scad/example.scad
+  - scad/assembly.scad
+
+project_name:
+  type: str
+  help: Project / repo name
+  default: "{{ _folder_name }}"
+  validator: "{% if not (project_name | regex_search('^[a-z0-9][a-z0-9._-]*$')) %}lowercase letters, digits, . _ - only{% endif %}"
+
+project_title:
+  type: str
+  help: Human-readable title (README heading)
+  default: "{{ project_name | replace('-', ' ') | replace('_', ' ') | title }}"
+
+description:
+  type: str
+  help: One-line description
+  default: "3D-printable parts designed in OpenSCAD."
+
+author_name:
+  type: str
+  help: Author (LICENSE / README)
+  default: Jason Valdron
+
+github_owner:
+  type: str
+  help: GitHub user or org that will host the repo
+  default: jValdron
+
+license:
+  type: str
+  help: License for the designs
+  default: CC-BY-NC-SA-4.0
+  choices:
+    "CC BY-NC-SA 4.0 (non-commercial, share-alike)": CC-BY-NC-SA-4.0
+    "MIT": MIT
+    "None (all rights reserved)": none
+
+printer:
+  type: str
+  help: Printer the parts are tuned for (goes into CLAUDE.md design context)
+  default: "Creality Ender-3 S1 Pro (Klipper), 0.4 mm nozzle"
+
+slicer:
+  type: str
+  help: Slicer
+  default: OrcaSlicer
+
+material:
+  type: str
+  help: Usual material and layer height
+  default: "PETG at 0.25 mm layer height"
+
+include_example:
+  type: bool
+  help: Add starter params.scad / common.scad / example part / assembly.scad?
+  default: true

@@ -1,0 +1,31 @@
+# {{ project_title }}
+
+{{ description }}
+
+## Parts
+
+Printable STLs are in [`models/`](models/), generated from the OpenSCAD sources in [`scad/`](scad/).
+
+| Part | Notes |
+|---|---|
+{%- if include_example %}
+| `example` | Starter part, replace me |
+{%- endif %}
+
+## Building STLs
+
+Requires [OpenSCAD](https://openscad.org/) (a recent nightly, for the manifold backend), `make` and `python3`.
+
+```sh
+make           # export changed parts to models/
+make check     # build all parts and evaluate the assembly; fail on any warning
+make verify    # rebuild and compare with the committed STLs (what CI runs)
+```
+
+Open `scad/assembly.scad` in OpenSCAD for a preview of everything put together.
+{%- if license != 'none' %}
+
+## License
+
+{% if license == 'CC-BY-NC-SA-4.0' %}[CC BY-NC-SA 4.0](LICENSE){% else %}[MIT](LICENSE){% endif %} © {{ author_name }}
+{%- endif %}
