@@ -11,15 +11,17 @@ _answers_file: .copier-answers.yml
 # Files the project owns after the first copy. `copier update` never touches
 # them; everything else (Makefile, tools/, CI, scad/CLAUDE.md) is template-owned
 # and gets refreshed on update.
+# Patterns match like .gitignore, so root files are anchored with "/" (a bare
+# CLAUDE.md would also match the template-owned scad/CLAUDE.md).
 _skip_if_exists:
-  - parts.mk
-  - README.md
-  - CLAUDE.md
-  - LICENSE
-  - scad/params.scad
-  - scad/common.scad
-  - scad/example.scad
-  - scad/assembly.scad
+  - /parts.mk
+  - /README.md
+  - /CLAUDE.md
+  - /LICENSE
+  - /scad/params.scad
+  - /scad/common.scad
+  - /scad/example.scad
+  - /scad/assembly.scad
 
 project_name:
   type: str

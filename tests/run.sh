@@ -60,4 +60,22 @@ test ! -e LICENSE && test ! -e scad/params.scad
 make list
 make check
 
+# Re-applying the template keeps project-owned files and restores
+# template-owned ones (including scad/CLAUDE.md, which shares a basename
+# with the project-owned root CLAUDE.md)
+echo "== recopy: project files kept, template files restored"
+p=$work/recopy
+render "$p"
+cd "$p"
+for f in CLAUDE.md README.md parts.mk scad/params.scad; do echo "# local edit" >>"$f"; done
+for f in scad/CLAUDE.md Makefile; do echo "# local edit" >>"$f"; done
+copier recopy --quiet --defaults --overwrite --vcs-ref=HEAD 2>/dev/null
+for f in CLAUDE.md README.md parts.mk scad/params.scad; do
+  tail -1 "$f" | grep -q '# local edit' || { echo "$f: project edit was overwritten"; exit 1; }
+done
+for f in scad/CLAUDE.md Makefile; do
+  ! tail -1 "$f" | grep -q '# local edit' || { echo "$f: template file was not restored"; exit 1; }
+done
+echo "ownership OK"
+
 echo "ALL OK"
