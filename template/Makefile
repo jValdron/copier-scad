@@ -1,6 +1,6 @@
 # Build the printable STLs in models/ from the OpenSCAD sources in scad/.
 #
-# Managed by the scad-copier template: `copier update` overwrites this file.
+# Managed by the copier-scad template: `copier update` overwrites this file.
 # Put project-specific settings and rules in parts.mk instead.
 #
 #   make              re-export any STL whose sources changed

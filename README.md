@@ -1,11 +1,11 @@
-# scad-copier
+# copier-scad
 
 A [Copier](https://copier.readthedocs.io/) template for OpenSCAD projects: sources in `scad/`, printable STLs in `models/`, a Makefile that exports and verifies them, and GitHub Actions CI that fails when a committed STL is stale or a part emits a warning.
 
 ## Use it
 
 ```sh
-copier copy ~/dev/scad-copier my-project          # or gh:jValdron/scad-copier once pushed
+copier copy gh:jValdron/copier-scad my-project    # or a local checkout path
 cd my-project && git init && make check
 ```
 

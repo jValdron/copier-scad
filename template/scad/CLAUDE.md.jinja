@@ -1,6 +1,6 @@
 # OpenSCAD conventions
 
-Managed by the scad-copier template (`copier update` overwrites this file).
+Managed by the copier-scad template (`copier update` overwrites this file).
 Project-specific notes belong in the root `CLAUDE.md`.
 
 ## Layout
@@ -15,7 +15,7 @@ Project-specific notes belong in the root `CLAUDE.md`.
 | `models/<part>.stl` | Exported STLs, committed. Generated: never hand-edit. |
 | `models/*.3mf` | {{ slicer }} projects that reference the STLs by name. |
 | `parts.mk` | Project build settings: `NON_PARTS`, variants, extra assemblies, library fetching. |
-| `Makefile`, `tools/`, `.github/` | Template-owned. Change them in scad-copier, then `copier update`. |
+| `Makefile`, `tools/`, `.github/` | Template-owned. Change them in copier-scad, then `copier update`. |
 
 - Every `scad/*.scad` not in `NON_PARTS` (default: `params common assembly`) is exported to `models/<name>.stl`. A new helper file that isn't a part must be added to `NON_PARTS` in `parts.mk`, or moved to `scad/lib/`.
 - Always `include <params.scad>` so its variables reach the file. Always `use <...>` for modules so the other file's top-level call doesn't render.

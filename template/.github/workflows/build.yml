@@ -1,4 +1,4 @@
-# Managed by the scad-copier template: `copier update` overwrites this file.
+# Managed by the copier-scad template: `copier update` overwrites this file.
 name: Build
 
 on:

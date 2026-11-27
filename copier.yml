@@ -1,7 +1,7 @@
 # Copier template for OpenSCAD projects: scad/ sources -> models/ STLs, with
 # a Makefile, geometry-based STL verification and GitHub Actions CI.
 #
-#   copier copy gh:jValdron/scad-copier my-project     (or a local path)
+#   copier copy gh:jValdron/copier-scad my-project     (or a local path)
 #   copier update                                      (from inside a project)
 
 _min_copier_version: "9.0"
