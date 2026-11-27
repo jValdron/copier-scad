@@ -78,4 +78,37 @@ for f in scad/CLAUDE.md Makefile; do
 done
 echo "ownership OK"
 
+echo "== monorepo"
+m=$work/mono
+render "$m" -d layout=monorepo -d license=none
+cd "$m"
+test -f OPENSCAD.md && test -f tools/scad.mk && test ! -e scad && test ! -e parts.mk
+grep -q '@OPENSCAD.md' CLAUDE.md
+# Two projects, one nested inside the other, built from the single-layout example
+mkdir -p area/box/scad area/box/nested/scad
+cp "$work"/with-example/scad/{params,common,example}.scad area/box/scad/
+sed -i '/undefined_module_xyz/d; s/^box_h = 25;/box_h = 20;/' area/box/scad/*.scad
+cp area/box/scad/{params,common,example}.scad area/box/nested/scad/
+cat >area/box/nested/parts.mk <<'EOF'
+VARIANTS += example_tall
+example_tall_SRC  := example
+example_tall_ARGS := -D box_h=40
+EOF
+test "$(make -s projects | tr '\n' ' ')" = "area/box area/box/nested "
+make
+test -s area/box/models/example.stl && test -s area/box/nested/models/example_tall.stl
+make check
+make verify
+list_out=$(make -s list); printf "%s\n" "$list_out" | grep -q example_tall
+# One project
+make clean >/dev/null && make area/box/nested >/dev/null
+test -s area/box/nested/models/example.stl && test ! -e area/box/models/example.stl
+make >/dev/null
+# A failing project doesn't stop the others, and the run fails
+echo 'undefined_module_xyz();' >>area/box/scad/example.scad
+out=$(make -B 2>&1) && { echo "monorepo build should have failed"; exit 1; }
+printf '%s\n' "$out" | grep -q 'FAILED (all): area/box$' || { printf '%s\n' "$out"; echo "failure not reported"; exit 1; }
+test -s area/box/nested/models/example_tall.stl
+echo "monorepo OK"
+
 echo "ALL OK"

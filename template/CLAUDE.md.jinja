@@ -2,12 +2,17 @@
 
 {{ project_title }}: {{ description }}
 
-@scad/CLAUDE.md
+{% if layout == 'monorepo' %}@OPENSCAD.md
+
+## Repo notes
+
+<!-- How the projects are organized, shared libraries, anything that applies
+     across projects. Per-project notes can go in <project>/CLAUDE.md. -->{% else %}@scad/CLAUDE.md
 
 ## Project notes
 
 <!-- Project-specific design notes: what the parts are, how they fit together,
-     hardware being enclosed, decisions and measured values worth remembering. -->
+     hardware being enclosed, decisions and measured values worth remembering. -->{% endif %}
 
 ## Git
 

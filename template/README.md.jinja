@@ -2,6 +2,25 @@
 
 {{ description }}
 
+{% if layout == 'monorepo' -%}
+## Projects
+
+Each project directory holds its OpenSCAD sources in `scad/` and the printable STLs (plus slicer projects) in `models/`.
+
+| Project | Notes |
+|---|---|
+
+## Building STLs
+
+Requires [OpenSCAD](https://openscad.org/) (a recent nightly, for the manifold backend), `make` and `python3`.
+
+```sh
+make                 # export changed parts in every project
+make <project>       # one project
+make check           # build all parts and evaluate assemblies; fail on any warning
+make verify          # rebuild and compare with the committed STLs (what CI runs)
+```
+{%- else -%}
 ## Parts
 
 Printable STLs are in [`models/`](models/), generated from the OpenSCAD sources in [`scad/`](scad/).
@@ -23,6 +42,7 @@ make verify    # rebuild and compare with the committed STLs (what CI runs)
 ```
 
 Open `scad/assembly.scad` in OpenSCAD for a preview of everything put together.
+{%- endif %}
 {%- if license != 'none' %}
 
 ## License

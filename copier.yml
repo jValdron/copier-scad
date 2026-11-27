@@ -1,5 +1,6 @@
 # Copier template for OpenSCAD projects: scad/ sources -> models/ STLs, with
 # a Makefile, geometry-based STL verification and GitHub Actions CI.
+# Either one project per repo, or a monorepo of many <project>/scad/ dirs.
 #
 #   copier copy gh:jValdron/copier-scad my-project     (or a local path)
 #   copier update                                      (from inside a project)
@@ -7,6 +8,9 @@
 _min_copier_version: "9.0"
 _subdirectory: template
 _answers_file: .copier-answers.yml
+
+# Jinja partials shared by several template files live in partials/ (outside
+# _subdirectory, so they are never copied into projects).
 
 # Files the project owns after the first copy. `copier update` never touches
 # them; everything else (Makefile, tools/, CI, scad/CLAUDE.md) is template-owned
@@ -22,6 +26,14 @@ _skip_if_exists:
   - /scad/common.scad
   - /scad/example.scad
   - /scad/assembly.scad
+
+layout:
+  type: str
+  help: One project per repo, or a monorepo of many projects?
+  default: single
+  choices:
+    "Single project (scad/ and models/ at the root)": single
+    "Monorepo (any <project>/scad/ dir is a project)": monorepo
 
 project_name:
   type: str
@@ -77,3 +89,4 @@ include_example:
   type: bool
   help: Add starter params.scad / common.scad / example part / assembly.scad?
   default: true
+  when: "{{ layout == 'single' }}"

@@ -1,0 +1,81 @@
+{%- set mono = layout == 'monorepo' -%}
+{%- set P = '<project>/' if mono else '' -%}
+# OpenSCAD conventions
+
+Managed by the copier-scad template (`copier update` overwrites this file).
+{% if mono -%}
+Repo-wide notes belong in the root `CLAUDE.md`; a project can add its own `<project>/CLAUDE.md`.
+
+## Layout
+
+This repo holds many projects. A project is any directory with a `scad/` subdirectory; projects can nest (`a/b/` and `a/b/c/` are both projects).
+{%- else -%}
+Project-specific notes belong in the root `CLAUDE.md`.
+
+## Layout
+{%- endif %}
+
+| Path | Role |
+|---|---|
+| `{{ P }}scad/params.scad` | All dimensions plus `$fn`, `eps` and derived values. No geometry. |
+| `{{ P }}scad/common.scad` | Starts with `include <params.scad>`. Shared modules and functions (cuts, mocks of real hardware, placement helpers). |
+| `{{ P }}scad/<part>.scad` | One per printable part: `include <params.scad>`, `use <common.scad>`, defines `module <part>_body()` (world/assembly frame) and `module <part>()` (print orientation), and ends with a bare `<part>();` call. |
+| `{{ P }}scad/assembly.scad` | Preview only, never exported. `use`s each part, places the `_body()` modules, has `show_*` toggles plus `explode_mm`. |
+| `{{ P }}scad/lib/` | Optional helper libraries (not parts). |
+| `{{ P }}models/<part>.stl` | Exported STLs, committed. Generated: never hand-edit. |
+| `{{ P }}models/*.3mf` | {{ slicer }} projects that reference the STLs by name. |
+| `{{ P }}parts.mk` | {% if mono %}Optional, per project. {% endif %}Build settings: `NON_PARTS`, variants, extra assemblies, library fetching. |
+| `Makefile`, `tools/`, `.github/`{% if mono %}, `OPENSCAD.md`{% endif %} | Template-owned. Change them in copier-scad, then `copier update`. |
+
+- Every `{{ P }}scad/*.scad` not in `NON_PARTS` (default: `params common assembly`) is exported to `{{ P }}models/<name>.stl`. A new helper file that isn't a part must be added to `NON_PARTS` in {% if mono %}the project's {% endif %}`parts.mk`, or moved to `scad/lib/`.
+- A single-part project can be one self-contained `scad/<part>.scad` (header comment, parameters at the top, modules, one top-level call). Use the `params` / `common` / part / `assembly` split as soon as there is more than one part.
+- Always `include <params.scad>` so its variables reach the file. Always `use <...>` for modules so the other file's top-level call doesn't render.
+- Mocks of purchased hardware (boards, switches, the device) live in `common.scad`, use `color()`, and appear only in the assembly or as `%` ghosts.
+
+## Build
+
+{% if mono -%}
+```sh
+make                          # every project: export changed parts (binary STL, manifold backend, --hardwarnings)
+make <project>                # one project, e.g. `make flyball/shagger`
+make check                    # all parts + each scad/assembly.scad; fails on any WARNING/ERROR
+make verify                   # rebuild everything, compare geometry with the STLs on disk (what CI runs)
+make check PROJECTS=<project> # any target, limited to some projects
+make 3mf                      # swap updated meshes into models/*.3mf, keeping placement/settings
+make list                     # parts / variants / assemblies per project
+make projects                 # list the project directories
+```
+{%- else -%}
+```sh
+make            # export changed parts to models/ (binary STL, manifold backend, --hardwarnings)
+make check      # all parts + evaluate scad/assembly.scad; fails on any WARNING/ERROR
+make verify     # rebuild everything and compare geometry with the STLs on disk (what CI runs)
+make 3mf        # swap updated meshes into models/*.3mf, keeping placement/settings
+make list       # show parts / variants / assemblies
+```
+{%- endif %}
+
+- A change is done when `make check` passes and the changed STLs are re-exported. Commit the `.scad` change and the regenerated `models/*.stl` (and `.3mf`, if refreshed) together; CI's `make verify` fails if an STL is stale.{% if mono %} A new project needs no registration: create `<project>/scad/` and run `make`.{% endif %}
+- Variants: one source exported with `-D` overrides, declared in {% if mono %}the project's {% endif %}`parts.mk` (`VARIANTS += x`, `x_SRC := part`, `x_ARGS := -D 'flag=true'`). Name them `<part>_<variant>`.
+- Preview a part headlessly: `openscad --backend=manifold --render --camera=0,0,0,55,0,25,300 -o /tmp/x.png {{ P }}scad/<part>.scad` (use `--viewall --autocenter` when unsure of the camera).
+- `assert()`s in `params.scad` are part of the build (they fail `--hardwarnings`). Add one whenever two parameters can silently collide.
+- `echo()` is fine for reporting overall size; it is not a warning.
+
+## Style
+
+- Units are mm. Use `inch = 25.4;` when a source dimension is imperial.
+- `eps = 0.02;` is the overlap for boolean cuts: extend cutters by `eps`/`2*eps` past faces, never flush.
+- Set `$fn` globally in params (64 to 128). Small details can override it locally (`$fn = 32` on fillet spheres).
+- 4-space indentation, `snake_case` everywhere, named args (`d =`, `h =`) for primitives.
+- Group parameters with `// --- section` headers. Put a trailing comment on every non-obvious number: its source (datasheet, measured), its purpose, or its fit clearance.
+- Name clearances explicitly (`*_fit`, `*_clearance`, `*_clr`, `tol_*`). Typical FDM values are 0.1–0.5 mm.
+- Place features at named XY vectors (`screw_xy = [[x,y], ...]`) and loop over them with `for`.
+- Start each file with a header comment: what the part is, the axes (which way is +Y/front), and the print orientation.
+- When a dimension is already physically printed and must not move, mark it (`// printed — do not change`) and respect that marker.
+
+## Printing context
+
+- Printer: {{ printer }}. Slicer: {{ slicer }}. Usual settings: {{ material }}.
+- Design for FDM: no unsupported overhangs past ~45°, walls ≥ 2 nozzle widths, chamfers on bed-facing edges (fights elephant foot), ~0.2–0.4 mm clearance on holes.
+- Each part's `<part>()` module puts it in print orientation, flat on z = 0; the slicer project shouldn't need rotations.
+- Common fasteners: M2.5, M3 (3.2–3.4 mm clearance, 5.5 mm nut), M4. Heat-set inserts: ~4.0 mm bore for M3.

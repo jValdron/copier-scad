@@ -2,6 +2,11 @@
 
 A [Copier](https://copier.readthedocs.io/) template for OpenSCAD projects: sources in `scad/`, printable STLs in `models/`, a Makefile that exports and verifies them, and GitHub Actions CI that fails when a committed STL is stale or a part emits a warning.
 
+Two layouts (the `layout` question):
+
+- **single**: one project per repo, with `scad/` and `models/` at the root.
+- **monorepo**: many projects in one repo. Any directory with a `scad/` subdirectory is a project (`<project>/scad/` → `<project>/models/`), and projects can nest. The root `make` runs every project, or one (`make flyball/shagger`).
+
 ## Use it
 
 ```sh
@@ -19,11 +24,12 @@ copier update            # from inside the project; needs a tagged template comm
 
 | Path | Owner | What it is |
 |---|---|---|
-| `Makefile` | template | `make`, `check`, `verify`, `3mf`, `deps`, `list`, `clean` |
-| `parts.mk` | project | `NON_PARTS`, variants (`-D` overrides), extra assemblies, library fetching |
-| `scad/CLAUDE.md` | template | OpenSCAD layout, style and printing conventions (imported by `CLAUDE.md`) |
+| `Makefile` | template | `make`, `check`, `verify`, `3mf`, `deps`, `list`, `clean` (monorepo: run in every project, plus `make <project>` and `make projects`) |
+| `tools/scad.mk` | template | The per-project build rules the `Makefile` includes (single) or runs in each project (monorepo) |
+| `parts.mk` / `<project>/parts.mk` | project | `NON_PARTS`, variants (`-D` overrides), extra assemblies, library fetching. Optional per project in a monorepo. |
+| `scad/CLAUDE.md` / `OPENSCAD.md` | template | OpenSCAD layout, style and printing conventions, imported by `CLAUDE.md` (single / monorepo) |
 | `CLAUDE.md`, `README.md`, `LICENSE` | project | Written once, then yours |
-| `scad/{params,common,example,assembly}.scad` | project | Optional starter (`include_example`) |
+| `scad/{params,common,example,assembly}.scad` | project | Optional starter (`include_example`, single layout only) |
 | `tools/compare_stls.py` | template | Geometry diff (bbox + volume) between two STL dirs |
 | `tools/orca3mf.py` | template | Create / refresh OrcaSlicer `.3mf` projects from STLs |
 | `tools/install-openscad.sh` | template | Installs the latest OpenSCAD nightly AppImage (CI) |
@@ -43,5 +49,7 @@ copier update            # from inside the project; needs a tagged template comm
 ```sh
 tests/run.sh     # renders the template (working tree, dirty changes included) and runs the generated build
 ```
+
+Text shared by several template files lives in `partials/` (outside `template/`, so it's never copied) and is pulled in with `{% include 'partials/...' %}`.
 
 Tag releases (`git tag v0.2.0`) so projects can `copier update` to them.

@@ -1,7 +1,11 @@
-# Build the printable STLs in models/ from the OpenSCAD sources in scad/.
+# Build one project's printable STLs in models/ from its OpenSCAD sources in scad/.
 #
 # Managed by the copier-scad template: `copier update` overwrites this file.
-# Put project-specific settings and rules in parts.mk instead.
+# Put project-specific settings and rules in the project's parts.mk instead.
+#
+# Run from the project directory. The repo Makefile includes this file
+# (single-project repo) or runs it once per project (monorepo):
+#   make -C <project> -f <repo>/tools/scad.mk <target>
 #
 #   make              re-export any STL whose sources changed
 #   make -B           re-export every STL
@@ -19,6 +23,13 @@
 #
 # Dependencies come from OpenSCAD itself (-d depfiles in build/deps/), so a
 # part only rebuilds when a file it actually includes/uses changes.
+
+# Directory holding compare_stls.py / orca3mf.py (this file's directory)
+# (expanded now, before parts.mk and depfiles are appended to MAKEFILE_LIST)
+SCAD_MK        := $(abspath $(lastword $(MAKEFILE_LIST)))
+ifndef SCAD_TOOLS
+SCAD_TOOLS     := $(patsubst %/,%,$(dir $(SCAD_MK)))
+endif
 
 OPENSCAD       ?= openscad
 PYTHON         ?= python3
@@ -91,11 +102,11 @@ verify:
 	rm -rf build/committed
 	mkdir -p build/committed
 	cp $(MODELS_DIR)/*.stl build/committed/ 2>/dev/null || true
-	$(MAKE) -B all
-	$(PYTHON) -I tools/compare_stls.py build/committed $(MODELS_DIR)
+	$(MAKE) --no-print-directory -f $(SCAD_MK) -B all
+	$(PYTHON) -I $(SCAD_TOOLS)/compare_stls.py build/committed $(MODELS_DIR)
 
 3mf: all
-	@for p in $(wildcard $(MODELS_DIR)/*.3mf); do $(PYTHON) -I tools/orca3mf.py update $$p || exit 1; done
+	@for p in $(wildcard $(MODELS_DIR)/*.3mf); do $(PYTHON) -I $(SCAD_TOOLS)/orca3mf.py update $$p || exit 1; done
 
 deps:
 

@@ -1,0 +1,56 @@
+{% if layout == 'single' -%}
+# Build the printable STLs in models/ from the OpenSCAD sources in scad/.
+#
+# Managed by the copier-scad template: `copier update` overwrites this file.
+# The build rules live in tools/scad.mk; put project settings in parts.mk.
+#
+#   make              re-export any STL whose sources changed
+#   make -B           re-export every STL
+#   make check        build every part and evaluate the assemblies; fail on any warning
+#   make verify       rebuild every STL and fail if its geometry differs from the committed one
+#   make 3mf          refresh the meshes in models/*.3mf slicer projects from the STLs
+#   make deps         fetch external libraries (hook: add prerequisites in parts.mk)
+#   make list         print the parts, variants and assemblies
+#   make clean        remove generated STLs and build/
+
+include tools/scad.mk
+{%- else -%}
+# Build every project in this repo. A project is any directory with a scad/
+# subdirectory: <project>/scad/*.scad -> <project>/models/*.stl, configured by
+# an optional <project>/parts.mk.
+#
+# Managed by the copier-scad template: `copier update` overwrites this file.
+# The per-project build rules live in tools/scad.mk.
+#
+#   make                         build every project
+#   make <project>               build one project, e.g. `make flyball/shagger`
+#   make check|verify|3mf|deps|list|clean      run that target in every project
+#   make check PROJECTS="a b"    ...or only in the listed projects
+#
+# Targets run in every project even when one fails; the failures are listed
+# at the end and the run exits non-zero.
+
+PROJECTS ?= $(sort $(patsubst ./%/scad,%,$(shell find . -name .git -prune -o -name build -prune -o -type d -name scad -print)))
+
+SCAD_MK := $(CURDIR)/tools/scad.mk
+TARGETS := all check check-assemblies verify 3mf deps clean
+
+.PHONY: $(TARGETS) list projects $(PROJECTS)
+.DEFAULT_GOAL := all
+
+$(TARGETS):
+	@failed=; for p in $(PROJECTS); do \
+	  echo "== $$p"; \
+	  $(MAKE) --no-print-directory -C $$p -f $(SCAD_MK) $@ || failed="$$failed $$p"; \
+	done; \
+	if [ -n "$$failed" ]; then echo; echo "FAILED ($@):$$failed"; exit 1; fi
+
+$(PROJECTS):
+	@$(MAKE) --no-print-directory -C $@ -f $(SCAD_MK) all
+
+list:
+	@for p in $(PROJECTS); do echo "== $$p"; $(MAKE) --no-print-directory -s -C $$p -f $(SCAD_MK) list; done
+
+projects:
+	@printf '%s\n' $(PROJECTS)
+{%- endif %}
