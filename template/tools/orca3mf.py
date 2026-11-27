@@ -193,6 +193,7 @@ def create(out, template, stls):
 def update(project, stl_dir):
     with zipfile.ZipFile(project) as z:
         files = {n: z.read(n) for n in z.namelist()}
+    original = dict(files)
     cfg = files["Metadata/model_settings.config"].decode()
 
     # normal parts: part id (= object id inside its 3D/Objects file) -> source STL
@@ -228,8 +229,13 @@ def update(project, stl_dir):
         files[name] = text.encode()
     files["Metadata/model_settings.config"] = cfg.encode()
 
-    write_zip(project, files)
-    print(f"updated {project}: {', '.join(done) or 'nothing'}")
+    # Leave the file alone when no mesh changed: rewriting it would only bump the
+    # zip timestamps and show up as a modified file in git.
+    if files == original:
+        print(f"{project}: up to date")
+    else:
+        write_zip(project, files)
+        print(f"updated {project}: {', '.join(done) or 'nothing'}")
     if missing:
         print(f"  no STL found for: {', '.join(missing)}", file=sys.stderr)
 

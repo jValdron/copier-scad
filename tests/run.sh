@@ -52,6 +52,23 @@ EOF
 make
 test -s models/example_tall.stl
 
+# `make 3mf` must not rewrite a project whose meshes didn't change
+echo "== 3mf update leaves unchanged projects alone"
+python3 -I - "$work/tpl.3mf" <<'EOF'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("Metadata/project_settings.config", '{"printable_area": ["0x0", "220x0", "220x220", "0x220"]}')
+    z.writestr("3D/3dmodel.model", "<model/>")
+EOF
+python3 -I tools/orca3mf.py create models/example.3mf --template "$work/tpl.3mf" models/example.stl >/dev/null
+before=$(md5sum <models/example.3mf)
+make 3mf | grep -q 'up to date' || { echo "update should report up to date"; exit 1; }
+test "$(md5sum <models/example.3mf)" = "$before" || { echo "unchanged 3mf was rewritten"; exit 1; }
+sed -i 's/^box_h = 25;/box_h = 30;/' scad/params.scad
+make 3mf | grep -q '^updated' || { echo "changed mesh not refreshed"; exit 1; }
+test "$(md5sum <models/example.3mf)" != "$before" || { echo "changed mesh not written"; exit 1; }
+echo "3mf OK"
+
 echo "== without example"
 p=$work/bare
 render "$p" -d include_example=false -d license=none
