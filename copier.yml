@@ -69,7 +69,7 @@ slicer:
 material:
   type: str
   help: Usual material and layer height
-  default: "PETG at 0.25 mm layer height"
+  default: "PETG at 0.2 mm layer height"
 
 include_example:
   type: bool
