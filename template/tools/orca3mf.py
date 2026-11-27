@@ -212,7 +212,8 @@ def update(project, stl_dir):
             m = re.search(rf'(<object id="{oid}"[^>]*>\s*)<mesh>.*?</mesh>', text, re.S)
             if not m:
                 continue
-            stl = os.path.join(stl_dir, src)
+            # Match by file name: older projects store absolute paths from the machine they were made on
+            stl = os.path.join(stl_dir, os.path.basename(src))
             if not os.path.exists(stl):
                 missing.append(src)
                 continue
