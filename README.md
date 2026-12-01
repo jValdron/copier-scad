@@ -36,7 +36,7 @@ copier update            # from inside the project; needs a tagged template comm
 | `.tool-versions` | template | Pins `copier` for asdf / mise, so `copier update` works in the project |
 | `.github/workflows/build.yml` | template | `make deps verify check-assemblies`, uploads STLs |
 
-"Project"-owned files are listed in `_skip_if_exists` in `copier.yml`, so `copier update` never overwrites them. Everything else is refreshed on update; change it here, not in the project.
+"Project"-owned files are written by the first `copier copy` only: `copier.yml` lists them in `_skip_if_exists` (so `copier recopy` keeps them) and in `_exclude` on update, so `copier update` never overwrites, recreates or deletes them. Delete the starter files you don't want; they stay deleted. Everything else is refreshed on update; change it here, not in the project.
 
 ## Build behaviour
 

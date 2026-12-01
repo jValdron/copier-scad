@@ -27,6 +27,28 @@ _skip_if_exists:
   - /scad/example.scad
   - /scad/assembly.scad
 
+# ...and `copier update` doesn't render them at all. _skip_if_exists alone
+# recreates a deleted one on every update (the starter example.scad a project
+# replaced), and changing an answer such as include_example on update would
+# delete them: update diffs the old render against the new one, and excludes
+# apply to both. The first entries are copier's defaults (setting _exclude
+# replaces them).
+_exclude:
+  - "~*"
+  - "*.py[co]"
+  - __pycache__
+  - .git
+  - .DS_Store
+  - .svn
+  - "{% if _copier_operation == 'update' %}/parts.mk{% endif %}"
+  - "{% if _copier_operation == 'update' %}/README.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}/CLAUDE.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}/LICENSE{% endif %}"
+  - "{% if _copier_operation == 'update' %}/scad/params.scad{% endif %}"
+  - "{% if _copier_operation == 'update' %}/scad/common.scad{% endif %}"
+  - "{% if _copier_operation == 'update' %}/scad/example.scad{% endif %}"
+  - "{% if _copier_operation == 'update' %}/scad/assembly.scad{% endif %}"
+
 layout:
   type: str
   help: One project per repo, or a monorepo of many projects?

@@ -96,6 +96,33 @@ for f in scad/CLAUDE.md Makefile; do
 done
 echo "ownership OK"
 
+# `copier update` leaves project-owned files alone: a deleted starter stays
+# deleted, edits are kept, and turning include_example off deletes nothing.
+# Template-owned files still update. Needs a tagged template commit, so the
+# working tree is committed into a copy of the repo.
+echo "== update: project files neither recreated nor deleted"
+g() { git -c user.name=test -c user.email=test@example.com "$@"; }
+t=$work/tpl
+cp -a "$repo" "$t"
+g -C "$t" add -A && g -C "$t" commit -q --allow-empty -m wip && g -C "$t" tag v99.0.0
+p=$work/updated
+copier copy --quiet --defaults --vcs-ref=v99.0.0 "$t" "$p"
+cd "$p"
+g init -q && g add -A && g commit -qm init
+rm scad/example.scad
+echo "// local edit" >>scad/params.scad
+g commit -qam edit
+echo "# v99.0.1" >>"$t/template/.gitignore"
+g -C "$t" commit -qam v99.0.1 && g -C "$t" tag v99.0.1
+copier update --quiet --defaults --vcs-ref=v99.0.1 2>/dev/null
+test ! -e scad/example.scad || { echo "deleted starter was recreated"; exit 1; }
+tail -1 scad/params.scad | grep -q '// local edit' || { echo "project edit was lost"; exit 1; }
+tail -1 .gitignore | grep -q '# v99.0.1' || { echo "template file was not updated"; exit 1; }
+g commit -qam update
+copier update --quiet --defaults --vcs-ref=v99.0.1 -d include_example=false 2>/dev/null
+test "$(git status --porcelain)" = " M .copier-answers.yml" || { git status --short; echo "include_example=false touched project files"; exit 1; }
+echo "update OK"
+
 echo "== monorepo"
 m=$work/mono
 render "$m" -d layout=monorepo -d license=none
