@@ -6,7 +6,8 @@
 # Uses the working tree of this repo (uncommitted changes included).
 set -euo pipefail
 
-repo=$(cd "$(dirname "$0")/.." && pwd)
+# TEMPLATE: render another template (e.g. a child of this one) instead.
+repo=${TEMPLATE:-$(cd "$(dirname "$0")/.." && pwd)}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

@@ -52,4 +52,9 @@ tests/run.sh     # renders the template (working tree, dirty changes included) a
 
 Text shared by several template files lives in `partials/` (outside `template/`, so it's never copied) and is pulled in with `{% include 'partials/...' %}`.
 
+Child templates extend this one rather than forking it (e.g. [copier-kicad-scad](https://github.com/jValdron/copier-kicad-scad), which vendors this repo as a submodule):
+
+- `tools/scad.mk` includes every `tools/scad.d/*.mk` after `STLS` is set, so a child can add targets, rules and prerequisites (`all: ...`, `verify: ...`, `$(STLS): | ...`).
+- `TEMPLATE=<path> tests/run.sh` runs this suite against another template, so a child can check it still behaves like this one.
+
 Tag releases (`git tag v0.2.0`) so projects can `copier update` to them.

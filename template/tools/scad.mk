@@ -61,6 +61,10 @@ VARIANTS :=
 PARTS ?= $(filter-out $(NON_PARTS),$(basename $(notdir $(wildcard $(SCAD_DIR)/*.scad))))
 STLS  := $(PARTS:%=$(MODELS_DIR)/%.stl) $(VARIANTS:%=$(MODELS_DIR)/%.stl)
 
+# Extensions from child templates (e.g. copier-kicad-scad): extra rules,
+# targets and prerequisites, appended without forking this file.
+-include $(sort $(wildcard $(SCAD_TOOLS)/scad.d/*.mk))
+
 EXPORT = $(OPENSCAD) $(OPENSCAD_FLAGS) --hardwarnings -q --export-format=$(EXPORT_FORMAT)
 
 .PHONY: all check check-assemblies verify 3mf deps list clean
