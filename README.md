@@ -33,6 +33,7 @@ copier update            # from inside the project; needs a tagged template comm
 | `tools/compare_stls.py` | template | Geometry diff (bbox + volume) between two STL dirs |
 | `tools/orca3mf.py` | template | Create / refresh OrcaSlicer `.3mf` projects from STLs |
 | `tools/install-openscad.sh` | template | Installs the latest OpenSCAD nightly AppImage (CI) |
+| `.tool-versions` | template | Pins `copier` for asdf / mise, so `copier update` works in the project |
 | `.github/workflows/build.yml` | template | `make deps verify check-assemblies`, uploads STLs |
 
 "Project"-owned files are listed in `_skip_if_exists` in `copier.yml`, so `copier update` never overwrites them. Everything else is refreshed on update; change it here, not in the project.
